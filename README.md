@@ -59,6 +59,31 @@ bsub -env "MODEL=atom_jepa, OVERRIDES=readout=linear train.epochs=10" < finetune
 
 `MODEL` is `atom_jepa`, `morgan_mlp`, `rdkit_mlp`, `morgan_rdkit_mlp` or `morgan_rdkit_lgbm`. `TASK` is `regression` or `classification`. `OVERRIDES` takes any Hydra settings, separated by spaces. Check jobs with `bjobs`.
 
+### E1 — Atom-JEPA encoder adaptation
+
+From the repository root, use the existing prepared splits and submit one LSF job per task, adaptation mode and training seed. These 30 runs select checkpoints on validation and save validation metrics and predictions. Omit `skip_test=true` to also evaluate the best checkpoint on test.
+
+```bash
+batch=$(date -u +%Y%m%dT%H%M%SZ)
+for task in regression classification; do
+  for mode in full frozen freeze5; do
+    case "$mode" in
+      full)    adaptation="model.freeze_encoder=false" ;;
+      frozen)  adaptation="model.freeze_encoder=true" ;;
+      freeze5) adaptation="model.freeze_encoder_epochs=5" ;;
+    esac
+    for seed in 42 43 44 45 46; do
+      dir="runs/$task/atom_jepa/e1/$batch/$mode/seed_$seed"
+      bsub -J "e1_${task}_${mode}_${seed}" \
+        -env "MODEL=atom_jepa,TASK=$task,OVERRIDES=seed=$seed $adaptation skip_test=true hydra.run.dir=$dir" \
+        < finetune.sh
+    done
+  done
+done
+```
+
+`full` trains the encoder and readout from epoch 1. `frozen` trains only the readout. `freeze5` trains only the readout in epochs 1–5 and both from epoch 6, using the configured encoder and readout learning rates.
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:

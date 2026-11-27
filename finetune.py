@@ -98,6 +98,8 @@ def train_torch(cfg, train, val, targets, task, data, out):
     optimizer = torch.optim.AdamW(model.param_groups(), weight_decay=cfg.train.weight_decay)
     best = float('inf')
     for epoch in range(1, cfg.train.epochs + 1):
+        if hasattr(model, 'on_epoch_start'):
+            model.on_epoch_start(epoch)
         model.train()
         loss_sum, observed = 0., 0
         for batch in train_loader:
@@ -193,6 +195,9 @@ def main(cfg):
     vp = val[['SMILES', 'Molecule_Name']].copy()
     vp[targets] = validation_predictions
     vp.to_csv(out / 'validation_predictions.csv', index=False)
+    if cfg.skip_test:
+        print('Skipping held-out test evaluation', flush=True)
+        return
     # Only now load and evaluate the held-out labelled test split.
     test = pd.read_csv(data / task / 'test.csv')
     if not len(test):
