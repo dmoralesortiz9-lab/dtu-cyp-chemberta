@@ -84,6 +84,8 @@ done
 
 `full` trains the encoder and readout from epoch 1. `frozen` trains only the readout. `freeze5` trains only the readout in epochs 1–5 and both from epoch 6, using the configured encoder and readout learning rates.
 
+Run `uv run part3/analyze_e1.py` from the repository root to audit and analyse the validation outputs. If several batches exist, add `--batch <batch>`. Results go to `part3/analysis/e1/<batch>/`. The CSVs give individual checkpoint scores and epochs, means and sample SDs, and all three seed-paired contrasts per task with 95% intervals and Holm-adjusted p-values. Blank training times indicate missing measurements. In the learning-curve figure, the bands span one sample SD across the five seeds and the vertical line marks the first unfrozen epoch for `freeze5`. Both figures are exported as 300 dpi PNGs.
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:
