@@ -28,11 +28,12 @@ RATES = {"1e-6": 1e-6, "1e-5": 1e-5, "3e-5": 3e-5, "1e-4": 1e-4, "1e-3": 1e-3}
 REFERENCE = 1e-5
 
 
-def select_batch(runs, experiment, batch):
+def select_batch(runs, experiment, batch, group=None):
     if batch is not None:
         return batch
-    batches = sorted({p.name for task in TASKS for p in
-                      (runs / task / "atom_jepa" / experiment).glob("*") if p.is_dir()})
+    group = group or ("lr_*" if experiment == "e2" else "freeze5")
+    batches = sorted({p.parent.name for task in TASKS for p in
+                      (runs / task / "atom_jepa" / experiment).glob(f"*/{group}") if p.is_dir()})
     if len(batches) != 1:
         raise ValueError(f"Expected one {experiment.upper()} batch, found {batches}. Use --{experiment}-batch.")
     return batches[0]
@@ -102,7 +103,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=Path, default=REPO_ROOT / "runs")
     parser.add_argument("--e1-batch", help="reference batch (default: sole E1 batch)")
-    parser.add_argument("--e2-batch", help="candidate batch (default: sole E2 batch)")
+    parser.add_argument("--e2-batch", help="candidate batch (default: sole encoder-LR batch)")
     parser.add_argument("--out", type=Path, help="default: part3/analysis/e2/<E2 batch>")
     args = parser.parse_args()
     try:

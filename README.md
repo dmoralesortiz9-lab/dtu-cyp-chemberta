@@ -94,6 +94,12 @@ Each score is from the checkpoint selected on validation. Error bars and learnin
 
 In batch `20261128T140131Z`, `1e-5` gave the lowest mean validation MA-ST-RAE (0.6865 ± 0.0131) and the highest mean validation MCC (0.2880 ± 0.0232). In regression, `1e-4` and `1e-3` performed significantly worse than the reference after Holm adjustment. In classification, only `1e-3` did. These comparisons measure variation across training seeds on the fixed validation split. [Validation scores](part3/analysis/e2/20261128T140131Z/summary.csv) · [Paired differences and intervals](part3/analysis/e2/20261128T140131Z/paired_comparisons.csv)
 
+### E2.2 — Choosing a classification budget of 20, 30 or 40 epochs
+
+Run `uv run part3/analyze_e2_2.py` to compare three stopping budgets on the five classification runs with encoder LR `1e-5` and schedule `freeze5`. At each cutoff, select the earliest epoch with the highest validation MCC seen so far on that same trajectory. The script writes four CSVs and two PNGs under `part3/analysis/e2/<40-epoch batch>/`.
+
+For batch `20261129T152541Z`, mean validation-selected MCC was 0.2907 at 20 epochs, 0.3145 at 30 and 0.3244 at 40. The first ten extra epochs improved three of five seeds (+0.0238 on average). The next ten improved two (+0.0099), at epochs 35 and 37. Choose 40 epochs for the highest observed validation MCC and retain the best checkpoint. A budget of 30 uses 25% fewer epochs. Since a longer selection window includes every earlier checkpoint, `budget_gains.csv` reports observed gains and ties. The paired t-test in `paired_comparisons.csv` compares the separately trained E1 20-epoch and E2.2 40-epoch runs (p = 0.0120). [Summary](part3/analysis/e2/20261129T152541Z/summary.csv) · [Scores and selected epochs by seed](part3/analysis/e2/20261129T152541Z/per_seed.csv)
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:

@@ -36,7 +36,7 @@ COLORS = [C1, C2, C3]
 LABELS = ["Full", "Frozen", "Freeze 5"]
 
 
-def read_run(path, task, mode, seed, *, encoder_lr=None):
+def read_run(path, task, mode, seed, *, encoder_lr=None, epoch_budget=None):
     cfg = json.loads((path / "config.json").read_text())
     model = cfg["model"].copy()
     schedule = (model.pop("freeze_encoder"), model.pop("freeze_encoder_epochs"))
@@ -48,6 +48,8 @@ def read_run(path, task, mode, seed, *, encoder_lr=None):
     metric = TASKS[task][0]
     history = [json.loads(line) for line in (path / "history.jsonl").read_text().splitlines()]
     epochs = cfg["train"]["epochs"]
+    if epoch_budget is not None and epochs != epoch_budget:
+        raise ValueError(f"expected a budget of {epoch_budget} epochs, found {epochs}")
     if epochs < 1 or [r["epoch"] for r in history] != list(range(1, epochs + 1)):
         raise ValueError(f"expected one validation record per epoch from 1 to {epochs}")
     curve = np.array([row[metric] for row in history], dtype=float)
@@ -69,6 +71,8 @@ def read_run(path, task, mode, seed, *, encoder_lr=None):
         # E2 compares runs from two experiments, including data preparation and package versions.
         variable = {"model", "seed", "output_dir", "training_seconds"}
         fixed.update({k: v for k, v in cfg.items() if k not in variable})
+    if epoch_budget is not None:
+        fixed["train"] = {k: v for k, v in cfg["train"].items() if k != "epochs"}
     signature = (fixed, model, tuple(pred["Molecule_Name"]), tuple(pred["SMILES"]))
     row = dict(task=task, mode=mode, seed=seed, metric=metric, score=score, best_epoch=best + 1,
                epochs=epochs, training_seconds=cfg.get("training_seconds"))

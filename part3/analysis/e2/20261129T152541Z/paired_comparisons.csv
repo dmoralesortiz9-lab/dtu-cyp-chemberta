@@ -1,0 +1,2 @@
+task,comparison,candidate_epochs,reference_epochs,n_pairs,advantage,ci_low,ci_high,p_raw,p_holm
+classification,E2.2 40 vs separate E1 20,40,20,5,0.03640747556782118,0.013251377852130784,0.05956357328351158,0.012012155701676951,0.012012155701676951
