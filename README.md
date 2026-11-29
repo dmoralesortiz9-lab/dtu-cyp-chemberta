@@ -86,6 +86,14 @@ done
 
 Run `uv run part3/analyze_e1.py` from the repository root to audit and analyse the validation outputs. If several batches exist, add `--batch <batch>`. Results go to `part3/analysis/e1/<batch>/`. The CSVs give individual checkpoint scores and epochs, means and sample SDs, and all three seed-paired contrasts per task with 95% intervals and Holm-adjusted p-values. Blank training times indicate missing measurements. In the learning-curve figure, the bands span one sample SD across the five seeds and the vertical line marks the first unfrozen epoch for `freeze5`. Both figures are exported as 300 dpi PNGs.
 
+### E2 — Atom-JEPA encoder learning rate
+
+Run `uv run part3/analyze_e2.py` from the repository root. The analysis reads 40 E2 runs and reuses the ten E1 `freeze5` runs at the reference encoder LR of `1e-5`. Use `--e1-batch` and `--e2-batch` to select batches when multiple exist. Outputs go to `part3/analysis/e2/<E2 batch>/`.
+
+Each score is from the checkpoint selected on validation. Error bars and learning-curve bands show one sample SD across seeds 42–46. The vertical line on the curves marks the unfreeze at epoch 6. In `paired_comparisons.csv`, positive advantages favour the candidate LR. The 95% intervals are pointwise, and the two-sided paired t-tests use Holm correction across the four comparisons within each task.
+
+In batch `20261128T140131Z`, `1e-5` gave the lowest mean validation MA-ST-RAE (0.6865 ± 0.0131) and the highest mean validation MCC (0.2880 ± 0.0232). In regression, `1e-4` and `1e-3` performed significantly worse than the reference after Holm adjustment. In classification, only `1e-3` did. These comparisons measure variation across training seeds on the fixed validation split. [Validation scores](part3/analysis/e2/20261128T140131Z/summary.csv) · [Paired differences and intervals](part3/analysis/e2/20261128T140131Z/paired_comparisons.csv)
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:

@@ -36,12 +36,14 @@ COLORS = [C1, C2, C3]
 LABELS = ["Full", "Frozen", "Freeze 5"]
 
 
-def read_run(path, task, mode, seed):
+def read_run(path, task, mode, seed, *, encoder_lr=None):
     cfg = json.loads((path / "config.json").read_text())
     model = cfg["model"].copy()
     schedule = (model.pop("freeze_encoder"), model.pop("freeze_encoder_epochs"))
     if (cfg["task"], model["type"], cfg["seed"], schedule) != (task, "atom_jepa", seed, MODES[mode]):
         raise ValueError("config disagrees with task, model, seed or adaptation mode")
+    if encoder_lr is not None and model.pop("encoder_lr") != encoder_lr:
+        raise ValueError(f"expected encoder_lr={encoder_lr:g}")
 
     metric = TASKS[task][0]
     history = [json.loads(line) for line in (path / "history.jsonl").read_text().splitlines()]
@@ -61,9 +63,13 @@ def read_run(path, task, mode, seed):
     if pred.empty or not np.isfinite(pred[cfg["targets"]].to_numpy()).all():
         raise ValueError("missing or nonfinite validation predictions")
 
-    # Compare inputs across all 15 runs of each task, allowing only seed and schedule to vary.
-    signature = (cfg["split_sha256"]["train"], cfg["split_sha256"]["val"], cfg["train"],
-                 model, cfg["readout"], cfg["targets"], tuple(pred["Molecule_Name"]), tuple(pred["SMILES"]))
+    fixed = {k: cfg[k] for k in ("train", "readout", "targets")}
+    fixed.update(train_split=cfg["split_sha256"]["train"], val_split=cfg["split_sha256"]["val"])
+    if encoder_lr is not None:
+        # E2 compares runs from two experiments, including data preparation and package versions.
+        variable = {"model", "seed", "output_dir", "training_seconds"}
+        fixed.update({k: v for k, v in cfg.items() if k not in variable})
+    signature = (fixed, model, tuple(pred["Molecule_Name"]), tuple(pred["SMILES"]))
     row = dict(task=task, mode=mode, seed=seed, metric=metric, score=score, best_epoch=best + 1,
                epochs=epochs, training_seconds=cfg.get("training_seconds"))
     return row, curve, signature
@@ -97,12 +103,14 @@ def audit(runs, batch):
     return scores, curves
 
 
-def paired_comparisons(scores):
+def paired_comparisons(scores, setting="mode", pairs=None):
+    if pairs is None:
+        pairs = list(combinations(MODES, 2))
     rows = []
     for task, group in scores.groupby("task", sort=False):
-        paired = group.pivot(index="seed", columns="mode", values="score").loc[list(SEEDS)]
+        paired = group.pivot(index="seed", columns=setting, values="score").loc[list(SEEDS)]
         family = []
-        for first, second in combinations(MODES, 2):
+        for first, second in pairs:
             delta = (paired[first] - paired[second]).to_numpy()
             if task == "regression":
                 delta = -delta
