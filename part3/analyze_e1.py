@@ -71,8 +71,10 @@ def read_run(path, task, mode, seed, *, encoder_lr=None, epoch_budget=None):
         # E2 compares runs from two experiments, including data preparation and package versions.
         variable = {"model", "seed", "output_dir", "training_seconds"}
         fixed.update({k: v for k, v in cfg.items() if k not in variable})
+    # Historical runs used constant LRs and predate the scheduler config keys.
+    fixed["train"] = {"scheduler": "none", "plateau_factor": 0.5, "plateau_patience": 3, **cfg["train"]}
     if epoch_budget is not None:
-        fixed["train"] = {k: v for k, v in cfg["train"].items() if k != "epochs"}
+        fixed["train"].pop("epochs")
     signature = (fixed, model, tuple(pred["Molecule_Name"]), tuple(pred["SMILES"]))
     row = dict(task=task, mode=mode, seed=seed, metric=metric, score=score, best_epoch=best + 1,
                epochs=epochs, training_seconds=cfg.get("training_seconds"))

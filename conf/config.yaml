@@ -12,6 +12,11 @@ seed: 42
 skip_test: false
 device: cuda
 
+train:
+  scheduler: none          # Encoder LR: none | cosine | plateau
+  plateau_factor: 0.5
+  plateau_patience: 3
+
 hydra:
   run:
     dir: runs/${task}/${model.name}/${now:%Y-%m-%d_%H-%M-%S}

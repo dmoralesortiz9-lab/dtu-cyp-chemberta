@@ -95,11 +95,30 @@ def train_torch(cfg, train, val, targets, task, data, out):
     batch_size = cfg.train.batch_size
     train_loader = model.loader(train, targets, batch_size, shuffle=True)
     val_loader = model.loader(val, targets, batch_size)
-    optimizer = torch.optim.AdamW(model.param_groups(), weight_decay=cfg.train.weight_decay)
+    schedule = cfg.train.get('scheduler', 'none')
+    if schedule not in ('none', 'cosine', 'plateau'):
+        raise ValueError(f'Unknown encoder LR scheduler {schedule!r}')
+    groups = model.param_groups()
+    encoder_group = next((g for g in groups if g.get('name') == 'encoder'), None)
+    schedule_encoder = encoder_group is not None and schedule != 'none'
+    fixed_groups = [g for g in groups if g is not encoder_group] if schedule_encoder else groups
+    optimizers = [torch.optim.AdamW(fixed_groups, weight_decay=cfg.train.weight_decay)]
+    first_unfrozen = getattr(model, 'freeze_epochs', 0) + 1
+    scheduler = None
     best = float('inf')
     for epoch in range(1, cfg.train.epochs + 1):
         if hasattr(model, 'on_epoch_start'):
             model.on_epoch_start(epoch)
+        if schedule_encoder and epoch == first_unfrozen:
+            encoder_optimizer = torch.optim.AdamW([encoder_group], weight_decay=cfg.train.weight_decay)
+            optimizers.append(encoder_optimizer)
+            if schedule == 'cosine':
+                scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+                    encoder_optimizer, T_max=cfg.train.epochs - epoch + 1)
+            else:
+                scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+                    encoder_optimizer, mode='min' if task == 'regression' else 'max',
+                    factor=cfg.train.plateau_factor, patience=cfg.train.plateau_patience)
         model.train()
         loss_sum, observed = 0., 0
         for batch in train_loader:
@@ -109,11 +128,12 @@ def train_torch(cfg, train, val, targets, task, data, out):
                 continue
             if not torch.isfinite(loss):
                 raise RuntimeError('Nonfinite training loss')
-            optimizer.zero_grad(set_to_none=True)
+            for optimizer in optimizers:
+                optimizer.zero_grad(set_to_none=True)
             loss.backward()
-            nn.utils.clip_grad_norm_([p for g in optimizer.param_groups for p in g['params']],
-                                     cfg.train.grad_clip)
-            optimizer.step()
+            nn.utils.clip_grad_norm_([p for g in groups for p in g['params']], cfg.train.grad_clip)
+            for optimizer in optimizers:
+                optimizer.step()
             n = int(torch.isfinite(y).sum())
             loss_sum += loss.item() * n
             observed += n
@@ -122,10 +142,18 @@ def train_torch(cfg, train, val, targets, task, data, out):
         if primary is None:
             raise ValueError('Validation metric undefined; check endpoint coverage and split')
         selection = primary if task == 'regression' else -primary
-        record = {'epoch': epoch, 'train_loss': loss_sum / observed, **score}
+        rates = {f"{g['name']}_lr": g['lr'] for g in groups if 'name' in g}
+        if hasattr(model, 'encoder') and (encoder_group is None or epoch < first_unfrozen):
+            rates['encoder_lr'] = 0.0
+        record = {'epoch': epoch, 'train_loss': loss_sum / observed, **rates, **score}
         with (out / 'history.jsonl').open('a') as f:
             f.write(json.dumps(record) + '\n')
         print(json.dumps(record), flush=True)
+        if scheduler is not None:
+            if schedule == 'plateau':
+                scheduler.step(primary)
+            else:
+                scheduler.step()
         if selection < best:
             best = selection
             torch.save({'model': model.state_dict(), 'mean': mean, 'std': std,

@@ -59,6 +59,12 @@ bsub -env "MODEL=atom_jepa, OVERRIDES=readout=linear train.epochs=10" < finetune
 
 `MODEL` is `atom_jepa`, `morgan_mlp`, `rdkit_mlp`, `morgan_rdkit_mlp` or `morgan_rdkit_lgbm`. `TASK` is `regression` or `classification`. `OVERRIDES` takes any Hydra settings, separated by spaces. Check jobs with `bjobs`.
 
+### Encoder learning rate scheduling
+
+Set the Hydra override `train.scheduler=none` (default), `train.scheduler=cosine` or `train.scheduler=plateau`. Scheduling starts with the configured encoder LR on its first trainable epoch. For example, with `model.freeze_encoder_epochs=5 train.epochs=40`, cosine starts at epoch 6 and uses `T_max=35`. Plateau monitors validation MA-ST-RAE in regression (minimise) or macro MCC in classification (maximise), with `train.plateau_factor=0.5` and `train.plateau_patience=3`. Both schedulers use PyTorch's default minimum LR of zero.
+
+Each epoch in `history.jsonl` and the job log records the LR used in that epoch, before the post-validation scheduler step. `readout_lr` stays constant and `encoder_lr` is zero while the encoder is frozen.
+
 ### E1 — Atom-JEPA encoder adaptation
 
 From the repository root, use the existing prepared splits and submit one LSF job per task, adaptation mode and training seed. These 30 runs select checkpoints on validation and save validation metrics and predictions. Omit `skip_test=true` to also evaluate the best checkpoint on test.

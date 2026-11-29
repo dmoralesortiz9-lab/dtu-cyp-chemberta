@@ -113,7 +113,7 @@ class FeatureModel(nn.Module):
         return DataLoader(Features(X, y), batch_size=batch_size, shuffle=shuffle)
 
     def param_groups(self):
-        return [{'params': list(self.parameters()), 'lr': self.cfg.readout_lr}]
+        return [{'name': 'readout', 'params': list(self.parameters()), 'lr': self.cfg.readout_lr}]
 
     def forward(self, batch):
         return self.readout(batch['features'].to(self.device))
