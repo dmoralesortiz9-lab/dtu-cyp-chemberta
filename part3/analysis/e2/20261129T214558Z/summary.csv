@@ -1,0 +1,7 @@
+task,scheduler,epochs,metric,seeds,mean,sd,best_mean
+regression,none,20,macro_ST-RAE,5,0.6864949796435289,0.013139579676317025,True
+regression,cosine,20,macro_ST-RAE,5,0.6882842891375333,0.021781837061302538,False
+regression,plateau,20,macro_ST-RAE,5,0.6946613883920347,0.01443515846077267,False
+classification,none,40,macro_MCC,5,0.3244320802994109,0.02118390945394507,True
+classification,cosine,40,macro_MCC,5,0.29942224849803695,0.029355292268557747,False
+classification,plateau,40,macro_MCC,5,0.30586790529324676,0.024035527176362002,False

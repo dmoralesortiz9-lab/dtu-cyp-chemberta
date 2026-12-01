@@ -141,13 +141,13 @@ def save_figure(fig, out, name):
     plt.close(fig)
 
 
-def plot_results(out, scores, curves, contrasts):
+def plot_results(out, scores, curves, contrasts, *, modes=MODES, labels=LABELS, setting="mode"):
     fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.1), layout="constrained")
     for ax, (task, (_, metric)) in zip(axes, TASKS.items()):
-        for idx, mode in enumerate(MODES):
+        for idx, mode in enumerate(modes):
             matrix = np.stack([curves[task, mode, s] for s in SEEDS])
             epochs = np.arange(1, matrix.shape[1] + 1)
-            band(ax, epochs, matrix, COLORS[idx], DASH[idx], LABELS[idx])
+            band(ax, epochs, matrix, COLORS[idx], DASH[idx], labels[idx])
         ax.axvline(6, lw=0.8, ls=":", color="0.4")
         ax.set_xticks([1, *range(5, len(epochs) + 1, 5)])
         frame(ax, "Epoch", f"Validation {metric}", task.capitalize())
@@ -156,14 +156,14 @@ def plot_results(out, scores, curves, contrasts):
 
     fig, axes = plt.subplots(2, 2, figsize=(7.6, 5.1), layout="constrained")
     for (left, right), (task, (_, metric)) in zip(axes, TASKS.items()):
-        matrix = scores[scores.task == task].pivot(index="seed", columns="mode", values="score")[list(MODES)]
-        x = np.arange(len(MODES))
+        matrix = scores[scores.task == task].pivot(index="seed", columns=setting, values="score")[list(modes)]
+        x = np.arange(len(modes))
         for row in matrix.to_numpy():
             left.plot(x, row, "o-", color="0.62", ms=3, lw=0.7)
         for i, col in enumerate(matrix):
             left.errorbar(i, matrix[col].mean(), yerr=matrix[col].std(), fmt="D",
                           color=COLORS[i], ms=5, capsize=4, zorder=3)
-        left.set_xticks(x, LABELS)
+        left.set_xticks(x, labels)
         left.margins(x=0.15)
         frame(left, ylab=f"Validation {metric}", title=task.capitalize())
         comparison = contrasts[contrasts.task == task]
@@ -171,7 +171,7 @@ def plot_results(out, scores, curves, contrasts):
         right.axvline(0, lw=0.8, ls=":", color="0.4")
         right.errorbar(comparison.advantage, y, fmt="o", color=C1, capsize=3, ms=5,
                        xerr=[comparison.advantage - comparison.ci_low, comparison.ci_high - comparison.advantage])
-        names = dict(zip(MODES, LABELS))
+        names = dict(zip(modes, labels))
         right.set_yticks(y, [f"{names[r.first]} vs {names[r.second]}" for r in comparison.itertuples()])
         right.set_ylim(len(y) - 0.5, -0.5)
         frame(right, "Advantage of first mode", title="Paired differences (95% CI)")

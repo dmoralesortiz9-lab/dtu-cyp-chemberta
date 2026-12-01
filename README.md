@@ -106,6 +106,12 @@ Run `uv run part3/analyze_e2_2.py` to compare three stopping budgets on the five
 
 For batch `20261129T152541Z`, mean validation-selected MCC was 0.2907 at 20 epochs, 0.3145 at 30 and 0.3244 at 40. The first ten extra epochs improved three of five seeds (+0.0238 on average). The next ten improved two (+0.0099), at epochs 35 and 37. Choose 40 epochs for the highest observed validation MCC and retain the best checkpoint. A budget of 30 uses 25% fewer epochs. Since a longer selection window includes every earlier checkpoint, `budget_gains.csv` reports observed gains and ties. The paired t-test in `paired_comparisons.csv` compares the separately trained E1 20-epoch and E2.2 40-epoch runs (p = 0.0120). [Summary](part3/analysis/e2/20261129T152541Z/summary.csv) · [Scores and selected epochs by seed](part3/analysis/e2/20261129T152541Z/per_seed.csv)
 
+### E2.3 — Encoder learning rate scheduling
+
+Run `uv run part3/analyze_e2_3.py` from the repository root. Batch `20261129T214558Z` contains 20 scheduled runs. The five constant-LR references for regression come from E1 (20 epochs) and the five for classification from E2.2 (40 epochs). Each task uses seeds 42–46, five frozen epochs, an initial encoder LR of `1e-5` and a readout LR of `1e-3`. The analysis checks the logged LR at each epoch for cosine and plateau. The historical references derive their constant LR from configuration.
+
+Select **constant LR for both tasks**, keeping the validation-best checkpoint. In regression, constant and cosine gave nearly identical mean MA-ST-RAE (0.6865 and 0.6883). All five plateau runs reached their selected checkpoint while the encoder LR was still `1e-5`. In classification, constant averaged 0.3244 MCC, ahead of cosine (0.2994, five of five paired seeds) and plateau (0.3059, four of five). Constant also had the smallest sample SD for both tasks. Two-sided paired t-tests with Holm adjustment over all three contrasts per task gave no adjusted p below 0.05. The choice follows the observed validation means and the simpler schedule. Five seeds on one split leave uncertainty about generalisation. [Summary](part3/analysis/e2/20261129T214558Z/summary.csv) · [Paired differences and pointwise 95% intervals](part3/analysis/e2/20261129T214558Z/paired_comparisons.csv) · [Validation trajectories by seed](part3/analysis/e2/20261129T214558Z/validation_by_seed.png)
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:
