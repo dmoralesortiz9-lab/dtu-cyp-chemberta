@@ -69,10 +69,12 @@ def read_run(path, task, mode, seed, *, encoder_lr=None, epoch_budget=None):
     fixed.update(train_split=cfg["split_sha256"]["train"], val_split=cfg["split_sha256"]["val"])
     if encoder_lr is not None:
         # E2 compares runs from two experiments, including data preparation and package versions.
-        variable = {"model", "seed", "output_dir", "training_seconds"}
+        variable = {"model", "seed", "output_dir", "training_seconds", "e3_epochs"}  # actual budget is in train
         fixed.update({k: v for k, v in cfg.items() if k not in variable})
     # Historical runs used constant LRs and predate the scheduler config keys.
     fixed["train"] = {"scheduler": "none", "plateau_factor": 0.5, "plateau_patience": 3, **cfg["train"]}
+    if fixed["train"].get("loss", "auto") == "auto":
+        fixed["train"]["loss"] = "mse" if task == "regression" else "bce"
     if epoch_budget is not None:
         fixed["train"].pop("epochs")
     signature = (fixed, model, tuple(pred["Molecule_Name"]), tuple(pred["SMILES"]))

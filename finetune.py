@@ -21,14 +21,41 @@ from models.gbm import LightGBMModel
 from prepare_data import REG, CLS
 
 
-def masked_loss(pred, y, task, mean, std):
+REGRESSION_LOSSES = {'mse': nn.functional.mse_loss, 'mae': nn.functional.l1_loss,
+                     'huber': nn.functional.huber_loss}  # PyTorch's default delta is 1.
+CLASSIFICATION_LOSSES = ('bce', 'weighted_bce', 'focal')
+
+
+def training_pos_weight(train, targets, device):
+    labels = train[targets]
+    positives = labels.eq(1).sum()
+    negatives = labels.eq(0).sum()
+    if (positives.eq(0) | negatives.eq(0)).any():
+        raise ValueError('Weighted BCE requires both classes per target in the training split')
+    return torch.tensor((negatives / positives).to_numpy(), dtype=torch.float32, device=device)
+
+
+def masked_loss(pred, y, task, mean, std, loss_name='auto', pos_weight=None):
     mask = torch.isfinite(y)
     if not mask.any():
         return None
     # Index BEFORE applying the loss: multiplying NaN losses by zero is not safe.
     if task == 'regression':
-        return nn.functional.mse_loss(pred[mask], ((y - mean) / std)[mask])
-    return nn.functional.binary_cross_entropy_with_logits(pred[mask], y[mask])
+        criterion = REGRESSION_LOSSES['mse' if loss_name == 'auto' else loss_name]
+        return criterion(pred[mask], ((y - mean) / std)[mask])
+    logits, labels = pred[mask], y[mask]
+    if loss_name == 'weighted_bce':
+        if pos_weight is None:
+            raise ValueError('Weighted BCE needs training-set positive weights')
+        return nn.functional.binary_cross_entropy_with_logits(
+            logits, labels, pos_weight=pos_weight.expand_as(y)[mask])
+    if loss_name == 'focal':
+        bce = nn.functional.binary_cross_entropy_with_logits(logits, labels, reduction='none')
+        # For binary labels, 1 - p_t = 1 - exp(-BCE). expm1 retains precision for easy examples.
+        return ((-torch.expm1(-bce)).square() * bce).mean()
+    if loss_name not in ('auto', 'bce'):
+        raise ValueError(f'Unsupported classification loss {loss_name!r}')
+    return nn.functional.binary_cross_entropy_with_logits(logits, labels)
 
 
 def metrics(frame, predictions, targets, task):
@@ -83,15 +110,25 @@ def train_torch(cfg, train, val, targets, task, data, out):
     """Trains a torch model with the epoch loop; returns a function frame -> predictions."""
     if cfg.train.epochs < 1 or cfg.train.batch_size < 1:
         raise ValueError('epochs and batch_size must be positive')
+    loss_name = cfg.train.get('loss', 'auto')
+    if loss_name == 'auto':
+        loss_name = 'mse' if task == 'regression' else 'bce'
+    choices = REGRESSION_LOSSES if task == 'regression' else CLASSIFICATION_LOSSES
+    if loss_name not in choices:
+        raise ValueError(f'Unknown {task} loss {loss_name!r}. Choose from {", ".join(choices)}')
     model = MODELS[cfg.model.type](cfg.model, cfg.readout, len(targets), data, cfg.device)
     model.fit_preprocessing(train)  # Feature scaling etc. is fitted on the training split ONLY.
     mean = torch.zeros(len(targets), device=model.device)
     std = torch.ones_like(mean)
+    pos_weight = None
     if task == 'regression':
         # Fit scaling on the training fold ONLY, separately for each observed endpoint.
         mean = torch.tensor(train[targets].mean().to_numpy(), dtype=torch.float32, device=model.device)
         std = torch.tensor(train[targets].std(ddof=0).to_numpy(), dtype=torch.float32,
                            device=model.device).clamp_min(1e-6)
+    elif loss_name == 'weighted_bce':
+        pos_weight = training_pos_weight(train, targets, model.device)
+        print('Training pos_weight:', dict(zip(targets, pos_weight.tolist())), flush=True)
     batch_size = cfg.train.batch_size
     train_loader = model.loader(train, targets, batch_size, shuffle=True)
     val_loader = model.loader(val, targets, batch_size)
@@ -123,7 +160,7 @@ def train_torch(cfg, train, val, targets, task, data, out):
         loss_sum, observed = 0., 0
         for batch in train_loader:
             y = batch['y'].to(model.device)
-            loss = masked_loss(model(batch).float(), y, task, mean, std)
+            loss = masked_loss(model(batch).float(), y, task, mean, std, loss_name, pos_weight)
             if loss is None:
                 continue
             if not torch.isfinite(loss):

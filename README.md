@@ -112,6 +112,21 @@ Run `uv run part3/analyze_e2_3.py` from the repository root. Batch `20261129T214
 
 Select **constant LR for both tasks**, keeping the validation-best checkpoint. In regression, constant and cosine gave nearly identical mean MA-ST-RAE (0.6865 and 0.6883). All five plateau runs reached their selected checkpoint while the encoder LR was still `1e-5`. In classification, constant averaged 0.3244 MCC, ahead of cosine (0.2994, five of five paired seeds) and plateau (0.3059, four of five). Constant also had the smallest sample SD for both tasks. Two-sided paired t-tests with Holm adjustment over all three contrasts per task gave no adjusted p below 0.05. The choice follows the observed validation means and the simpler schedule. Five seeds on one split leave uncertainty about generalisation. [Summary](part3/analysis/e2/20261129T214558Z/summary.csv) · [Paired differences and pointwise 95% intervals](part3/analysis/e2/20261129T214558Z/paired_comparisons.csv) · [Validation trajectories by seed](part3/analysis/e2/20261129T214558Z/validation_by_seed.png)
 
+### E3 — Task-specific training losses
+
+Use the Hydra preset `+experiment=e3` with `model=atom_jepa`. Set `task=regression` (20 epochs) or `task=classification` (40 epochs), and choose `train.loss` from the table. The preset uses five frozen epochs, a constant encoder LR of `1e-5` after unfreezing, a readout LR of `1e-3`, and validation-only checkpoint selection with test evaluation skipped. Use the same prepared splits and training seeds 42–46 for comparisons.
+
+| Task | `train.loss` | Definition |
+|---|---|---|
+| Regression | `mse`, `mae`, `huber` | Squared error, absolute error or Huber loss (delta 1), on targets standardised with the training mean and SD for each endpoint. |
+| Classification | `bce`, `weighted_bce`, `focal` | BCE with logits, BCE with a positive-class weight of training negatives / training positives per endpoint, or focal loss with gamma 2 and no class weights. |
+
+All six objectives average over observed labels. Missing labels are excluded from both the loss and the class counts. The default `train.loss=auto` reproduces MSE for regression and BCE for classification. To inspect an E3 configuration without training:
+
+```bash
+python finetune.py +experiment=e3 task=classification train.loss=weighted_bce --cfg job --resolve
+```
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:
