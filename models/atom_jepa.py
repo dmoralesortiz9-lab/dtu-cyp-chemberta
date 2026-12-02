@@ -1,4 +1,5 @@
 """Pretrained Atom-JEPA encoder with a readout head from models/readouts.py."""
+import hashlib
 import numpy as np
 import torch
 from torch import nn
@@ -20,6 +21,37 @@ class Conformers(Dataset):
             return {'atomic_numbers': torch.tensor(d['z'], dtype=torch.long),
                     'node_coordinates': torch.tensor(d['pos'], dtype=torch.float32),
                     'y': torch.tensor(self.y[i])}
+
+
+class MultipleConformers(Conformers):
+    """Train on one seeded view per row, or enumerate all views in molecule order."""
+    def __init__(self, frame, folder, targets, seed, training):
+        super().__init__(frame, folder, targets)
+        self.seed = seed
+        self.training_views = training
+        self.evaluation_conformers = 1 if training else 10
+        self.epoch = 1
+        self.last_key = None
+
+    def set_epoch(self, epoch):
+        self.epoch = epoch
+
+    def __len__(self):
+        return len(self.frame) * self.evaluation_conformers
+
+    def __getitem__(self, i):
+        row, slot = divmod(i, self.evaluation_conformers)
+        key = self.frame.iloc[row].key
+        if self.training_views:
+            digest = hashlib.sha256(f'{self.seed}:{self.epoch}:{key}'.encode()).digest()
+            slot = int.from_bytes(digest[:8], 'big') % 10
+        if self.last_key != key:
+            with np.load(self.folder / f'{key}.npz') as d:
+                self.z, self.positions = d['z'], d['pos']
+            self.last_key = key
+        return {'atomic_numbers': torch.tensor(self.z, dtype=torch.long),
+                'node_coordinates': torch.tensor(self.positions[slot], dtype=torch.float32),
+                'y': torch.tensor(self.y[row])}
 
 
 class AtomJEPAModel(nn.Module):
@@ -61,7 +93,12 @@ class AtomJEPAModel(nn.Module):
         pass
 
     def loader(self, frame, targets, batch_size, shuffle=False):
-        return DataLoader(Conformers(frame, self.folder, targets), batch_size=batch_size,
+        if 'e4_seed' in self.cfg:
+            dataset = MultipleConformers(frame, self.folder.with_name('conformers_e4'),
+                                         targets, self.cfg.e4_seed, training=shuffle)
+        else:
+            dataset = Conformers(frame, self.folder, targets)
+        return DataLoader(dataset, batch_size=batch_size,
                           shuffle=shuffle, collate_fn=self.encoder.collate, num_workers=0)
 
     def param_groups(self):

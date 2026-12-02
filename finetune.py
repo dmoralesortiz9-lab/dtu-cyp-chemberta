@@ -103,7 +103,18 @@ def predict(model, loader, task, mean, std):
     values = np.concatenate(out)
     if not np.isfinite(values).all():
         raise RuntimeError('Nonfinite predictions')
+    views = getattr(loader.dataset, 'evaluation_conformers', 1)
+    if views > 1:
+        values = values.reshape(-1, views, values.shape[-1]).mean(axis=1)
     return values
+
+
+def save_validation(out, val, predictions, targets, task):
+    scores = metrics(val, predictions, targets, task)
+    (out / 'validation_metrics.json').write_text(json.dumps(scores, indent=2))
+    vp = val[['SMILES', 'Molecule_Name']].copy()
+    vp[targets] = predictions
+    vp.to_csv(out / 'validation_predictions.csv', index=False)
 
 
 def train_torch(cfg, train, val, targets, task, data, out):
@@ -144,6 +155,8 @@ def train_torch(cfg, train, val, targets, task, data, out):
     scheduler = None
     best = float('inf')
     for epoch in range(1, cfg.train.epochs + 1):
+        if hasattr(train_loader.dataset, 'set_epoch'):
+            train_loader.dataset.set_epoch(epoch)
         if hasattr(model, 'on_epoch_start'):
             model.on_epoch_start(epoch)
         if schedule_encoder and epoch == first_unfrozen:
@@ -255,11 +268,7 @@ def main(cfg):
         predict_frame = model.predict
     else:
         predict_frame = train_torch(cfg, train, val, targets, task, data, out)
-    validation_predictions = predict_frame(val)
-    (out / 'validation_metrics.json').write_text(json.dumps(metrics(val, validation_predictions, targets, task), indent=2))
-    vp = val[['SMILES', 'Molecule_Name']].copy()
-    vp[targets] = validation_predictions
-    vp.to_csv(out / 'validation_predictions.csv', index=False)
+    save_validation(out, val, predict_frame(val), targets, task)
     if cfg.skip_test:
         print('Skipping held-out test evaluation', flush=True)
         return
