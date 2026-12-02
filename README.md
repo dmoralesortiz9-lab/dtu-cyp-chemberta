@@ -127,6 +127,10 @@ All six objectives average over observed labels. Missing labels are excluded fro
 python finetune.py +experiment=e3 task=classification train.loss=weighted_bce --cfg job --resolve
 ```
 
+Run `uv run part3/analyze_e3.py` to regenerate the validation analysis in `part3/analysis/e3/<batch>/`. The references are E1 freeze5 for MSE and E2.2 at 40 epochs for BCE. Group summaries use each loss's completed seeds and sample SD. Each two-sided paired t-test uses the seeds shared by those two losses, with pointwise 95% intervals and Holm adjustment over the three contrasts within each task.
+
+All 30 runs are complete in batch `20261201T091742Z`. Select MAE for regression (20 epochs) and BCE for classification (40 epochs). MAE had the lowest mean validation MA-ST-RAE (0.6769), though all three paired regression intervals include zero. BCE had the highest mean macro MCC (0.3244) and outperformed weighted BCE on all five seeds (mean gain 0.0279, Holm-adjusted p = 0.0176). The difference from focal loss was inconclusive (adjusted p = 0.653). [Summary](part3/analysis/e3/20261201T091742Z/summary.csv) · [Paired comparisons](part3/analysis/e3/20261201T091742Z/paired_comparisons.csv)
+
 ## Tasks and results
 
 There are two separate datasets from the [challenge data](https://huggingface.co/datasets/openadmet/cyp-challenge-train-test), one per task:

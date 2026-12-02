@@ -111,7 +111,7 @@ def audit(runs, batch):
     return scores, curves
 
 
-def paired_comparisons(scores, setting="mode", pairs=None):
+def paired_comparisons(scores, setting="mode", pairs=None, *, available_pairs=False):
     if pairs is None:
         pairs = list(combinations(MODES, 2))
     rows = []
@@ -119,7 +119,12 @@ def paired_comparisons(scores, setting="mode", pairs=None):
         paired = group.pivot(index="seed", columns=setting, values="score").loc[list(SEEDS)]
         family = []
         for first, second in pairs:
-            delta = (paired[first] - paired[second]).to_numpy()
+            differences = paired[first] - paired[second]
+            if available_pairs:
+                differences = differences.dropna()
+                if len(differences) < 2:
+                    raise ValueError(f"{task}: fewer than two matched seeds for {first} vs {second}")
+            delta = differences.to_numpy()
             if task == "regression":
                 delta = -delta
             advantage = delta.mean()
