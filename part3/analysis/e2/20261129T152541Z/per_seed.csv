@@ -1,0 +1,16 @@
+task,seed,epochs,trained_epochs,metric,score,best_epoch,source_run
+classification,42,20,40,macro_MCC,0.27757028426665187,20,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_42
+classification,42,30,40,macro_MCC,0.3076192574292708,21,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_42
+classification,42,40,40,macro_MCC,0.3076192574292708,21,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_42
+classification,43,20,40,macro_MCC,0.2608763626882019,18,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_43
+classification,43,30,40,macro_MCC,0.3104907715729327,29,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_43
+classification,43,40,40,macro_MCC,0.3104907715729327,29,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_43
+classification,44,20,40,macro_MCC,0.29365530004799145,14,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_44
+classification,44,30,40,macro_MCC,0.29365530004799145,14,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_44
+classification,44,40,40,macro_MCC,0.3296224238615849,37,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_44
+classification,45,20,40,macro_MCC,0.2757093711070575,17,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_45
+classification,45,30,40,macro_MCC,0.31525597256882254,29,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_45
+classification,45,40,40,macro_MCC,0.31525597256882254,29,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_45
+classification,46,20,40,macro_MCC,0.34565536058606594,18,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_46
+classification,46,30,40,macro_MCC,0.34565536058606594,18,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_46
+classification,46,40,40,macro_MCC,0.3591719760644434,35,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_46

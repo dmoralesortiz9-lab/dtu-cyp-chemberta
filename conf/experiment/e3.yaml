@@ -1,0 +1,14 @@
+# @package _global_
+# Apply on top of the Atom-JEPA defaults with +experiment=e3.
+skip_test: true
+e3_epochs:
+  regression: 20
+  classification: 40
+model:
+  freeze_encoder: false
+  freeze_encoder_epochs: 5
+  encoder_lr: 1.0e-5
+  readout_lr: 1.0e-3
+train:
+  epochs: ${e3_epochs.${task}}
+  scheduler: none

@@ -1,0 +1,7 @@
+task,mode,metric,seeds,mean,sd,timed_runs,mean_training_seconds,sd_training_seconds
+regression,full,macro_ST-RAE,5,0.6894023688928117,0.020081831612760732,0,,
+regression,frozen,macro_ST-RAE,5,0.7602793122672103,0.00441033801463378,0,,
+regression,freeze5,macro_ST-RAE,5,0.6864949796435289,0.013139579676317025,0,,
+classification,full,macro_MCC,5,0.28151499624452797,0.021948615713987166,0,,
+classification,frozen,macro_MCC,5,0.1648861777768101,0.015004109425032183,0,,
+classification,freeze5,macro_MCC,5,0.2880246047315897,0.02319524634885802,0,,

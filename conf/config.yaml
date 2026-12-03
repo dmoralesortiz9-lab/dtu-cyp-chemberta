@@ -9,7 +9,14 @@ defaults:
 task: regression        # regression | classification
 data: data              # Output folder of prepare_data.py
 seed: 42
+skip_test: false
 device: cuda
+
+train:
+  loss: auto               # Torch: auto selects mse for regression, bce for classification
+  scheduler: none          # Encoder LR: none | cosine | plateau
+  plateau_factor: 0.5
+  plateau_patience: 3
 
 hydra:
   run:

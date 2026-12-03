@@ -1,0 +1,11 @@
+task,loss,seed,metric,score,best_epoch,source_run
+regression,mae,42,macro_ST-RAE,0.6826980274685672,15,regression/atom_jepa/e3/20261201T091742Z/loss_mae/seed_42
+regression,mae,43,macro_ST-RAE,0.6590480065756223,12,regression/atom_jepa/e3/20261201T091742Z/loss_mae/seed_43
+regression,mae,44,macro_ST-RAE,0.6916739905421981,15,regression/atom_jepa/e3/20261201T091742Z/loss_mae/seed_44
+regression,mae,45,macro_ST-RAE,0.6824359523992345,13,regression/atom_jepa/e3/20261201T091742Z/loss_mae/seed_45
+regression,mae,46,macro_ST-RAE,0.6685362344071237,16,regression/atom_jepa/e3/20261201T091742Z/loss_mae/seed_46
+classification,bce,42,macro_MCC,0.3076192574292708,21,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_42
+classification,bce,43,macro_MCC,0.3104907715729327,29,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_43
+classification,bce,44,macro_MCC,0.3296224238615849,37,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_44
+classification,bce,45,macro_MCC,0.31525597256882254,29,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_45
+classification,bce,46,macro_MCC,0.3591719760644434,35,classification/atom_jepa/e2/20261129T152541Z/epochs_40/seed_46

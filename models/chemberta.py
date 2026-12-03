@@ -58,9 +58,9 @@ class ChemBERTaModel(nn.Module):
                           shuffle=shuffle, collate_fn=self.collate, num_workers=0)
 
     def param_groups(self):
-        groups = [{'params': list(self.readout.parameters()), 'lr': self.cfg.readout_lr}]
+        groups = [{'name': 'readout', 'params': list(self.readout.parameters()), 'lr': self.cfg.readout_lr}]
         if not self.cfg.freeze_encoder:
-            groups.append({'params': list(self.encoder.parameters()),
+            groups.append({'name': 'encoder', 'params': list(self.encoder.parameters()),
                            'lr': self.cfg.encoder_lr})
         return groups
 
