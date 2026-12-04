@@ -32,10 +32,16 @@ case "$TASK" in regression|classification) ;; *) echo "Invalid TASK=$TASK" >&2; 
 nvidia-smi
 python -c 'import torch; assert torch.cuda.is_available(), "CUDA-enabled PyTorch/GPU required"; print(torch.__version__, torch.version.cuda)'
 
-if [[ -n "${E4_ARM:-}" ]]; then
-    case "$E4_ARM" in B|C) ;; *) echo "Invalid E4_ARM=$E4_ARM" >&2; exit 2;; esac
-    exec python -u part3/run_e4.py "$E4_ARM" --task "$TASK" --seed "${SEED:?Specify a seed from 42 to 46}"
-fi
+case "${E4_ARM:-}" in
+    B)
+        args=(--task "$TASK" --seed "${SEED:?Specify an E3 seed}")
+        if [[ -n "${E4_OUT:-}" ]]; then args+=(--out "$E4_OUT"); fi
+        exec python -u part3/evaluate_e4b.py "${args[@]}"
+        ;;
+    C) exec python -u finetune.py +experiment=e4c task="$TASK" seed="${SEED:?Specify an E3 seed}" $OVERRIDES ;;
+    "") ;;
+    *) echo "Invalid E4_ARM=$E4_ARM" >&2; exit 2 ;;
+esac
 
 # Data must be prepared first with: bsub < prepare_data.sh
 for f in train val test; do

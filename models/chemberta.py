@@ -3,7 +3,6 @@ import numpy as np
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
-from transformers import AutoModel, AutoTokenizer
 from models.readouts import build_readout
 
 
@@ -23,6 +22,8 @@ class Smiles(Dataset):
 
 class ChemBERTaModel(nn.Module):
     def __init__(self, cfg, readout, n_targets, data_dir, device):
+        from transformers import AutoModel, AutoTokenizer
+
         super().__init__()
         self.cfg = cfg
         self._device = torch.device(device)

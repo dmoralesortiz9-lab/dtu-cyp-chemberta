@@ -2,6 +2,7 @@
 """Fine-tune one model (Atom-JEPA or a baseline) for regression OR classification.
 
 Configured with Hydra (conf/), e.g. python finetune.py model=morgan_mlp task=classification"""
+import csv
 import hashlib
 import importlib.metadata
 import json
@@ -18,7 +19,7 @@ from torch import nn
 from sklearn.metrics import matthews_corrcoef, mean_absolute_error, r2_score, roc_auc_score, average_precision_score
 from models import MODELS
 from models.gbm import LightGBMModel
-from prepare_data import REG, CLS
+from prepare_data import REG, CLS, verify_bank
 
 
 REGRESSION_LOSSES = {'mse': nn.functional.mse_loss, 'mae': nn.functional.l1_loss,
@@ -219,6 +220,31 @@ def cfg_dict(cfg):
     return OmegaConf.to_container(cfg, resolve=True)
 
 
+def e3_reference(task, seed, runs=None):
+    """Find the paired MAE/BCE run, including BCE references originally trained in E2."""
+    root = Path(__file__).resolve().parent
+    index = root / 'part3/analysis/e3/20261201T091742Z/per_seed.csv'
+    loss = 'mae' if task == 'regression' else 'bce'
+    with index.open(newline='') as f:
+        rows = [r for r in csv.DictReader(f) if r['task'] == task and
+                int(r['seed']) == seed and r['loss'] == loss and r['status'] == 'complete']
+    if len(rows) != 1:
+        raise ValueError(f'Expected one complete E3 reference for {task}, seed {seed}')
+    row = rows[0]
+    source = (Path(runs) if runs else root / 'runs') / row['source_run']
+    if runs is None and not source.exists():
+        source = root / 'part3/runs' / row['source_run']
+    cfg = json.loads((source / 'config.json').read_text())
+    metric = 'macro_ST-RAE' if task == 'regression' else 'macro_MCC'
+    score = json.loads((source / 'validation_metrics.json').read_text())[metric]
+    if (cfg['task'] != task or cfg['seed'] != seed or cfg['model']['type'] != 'atom_jepa'
+            or cfg['train'].get('loss', 'bce' if task == 'classification' else 'mse') != loss
+            or cfg['train']['epochs'] != int(row['observed_epochs'])
+            or row['metric'] != metric or score != float(row['score'])):
+        raise ValueError(f'E3 configuration or score differs from the index: {source}')
+    return row, source, cfg
+
+
 @hydra.main(config_path='conf', config_name='config', version_base='1.3')
 def main(cfg):
     if cfg.task not in ('regression', 'classification'):
@@ -249,14 +275,27 @@ def main(cfg):
             if train[t].nunique() != 2 or val[t].nunique() != 2:
                 raise ValueError(f'{t} needs both classes in train and validation; revise split')
     config = cfg_dict(cfg)
+    e4c = cfg.get('arm') == 'C'
     packages = ['torch', 'atom-jepa', 'rdkit', 'numpy', 'pandas', 'scikit-learn', 'hydra-core',
                 'descriptastorus', 'lightgbm']
     config.update(targets=targets, output_dir=str(out),
                   versions={k: importlib.metadata.version(k) for k in packages},
                   preparation=json.loads((data / 'manifest.json').read_text()),
                   split_sha256={name: hashlib.sha256((data / task / f'{name}.csv').read_bytes()).hexdigest()
-                                for name in ['train', 'val', 'test']})
-    (out / 'config.json').write_text(json.dumps(config, indent=2))
+                                for name in (['train', 'val'] if e4c else ['train', 'val', 'test'])})
+    if e4c:
+        if cfg.model.type != 'atom_jepa' or not cfg.skip_test:
+            raise ValueError('E4C requires Atom-JEPA and validation-only evaluation')
+        row, _, reference = e3_reference(task, cfg.seed, cfg.e3_runs)
+        if (reference['targets'] != targets or reference['preparation'] != config['preparation']
+                or any(reference['split_sha256'][s] != config['split_sha256'][s] for s in ('train', 'val'))):
+            raise ValueError('E4C requires the same prepared train and validation data as E3')
+        config.update(e3_reference=row['source_run'], e3_best_epoch=int(row['best_epoch']),
+                      validation_conformers=10, conformer_bank_sha256={
+                          s: verify_bank(data, dict(zip(f.key, f.SMILES)), config['preparation'])
+                          for s, f in [('train', train), ('val', val)]})
+    with (out / 'config.json').open('x' if e4c else 'w') as f:
+        json.dump(config, f, indent=2)
     frame[['Molecule_Name', 'key', 'split']].to_csv(out / 'split.csv', index=False)
     # Sanity baseline fitted on training labels only.
     baseline = np.tile(train[targets].mean().to_numpy(), (len(val), 1))

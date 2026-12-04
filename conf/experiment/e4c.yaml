@@ -1,0 +1,19 @@
+# @package _global_
+defaults:
+  - e3
+  - _self_
+  - override /hydra/job_logging: stdout
+
+arm: C
+e3_runs: null  # Defaults to runs/ with a fallback to the archive in part3/runs/.
+e4_losses:
+  regression: mae
+  classification: bce
+model:
+  e4_seed: ${seed}
+train:
+  loss: ${e4_losses.${task}}
+hydra:
+  output_subdir: null  # config.json records the resolved settings alongside the checkpoint.
+  run:
+    dir: runs/${task}/atom_jepa/e4/C/seed_${seed}

@@ -17,7 +17,7 @@ export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 
 if [[ "${E4_PREPARE:-0}" == 1 ]]; then
-    exec python -u part3/run_e4.py prepare --workers 8
+    exec python -u prepare_data.py --e4 --out data --workers 8
 fi
 
 # Download labelled training tables, generate conformers, and split train/val/test.
