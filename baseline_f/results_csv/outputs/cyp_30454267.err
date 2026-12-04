@@ -1,0 +1,17 @@
+Error executing job with overrides: ['model=morgan_rdkit_mlp', 'task=regression', 'seed=42', 'device=cuda', 'readout.hidden_dim=256']
+Traceback (most recent call last):
+  File "/zhome/de/5/233613/dtu-cyp-project/finetune.py", line 190, in main
+    predict_frame = train_torch(cfg, train, val, targets, task, data, out)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/zhome/de/5/233613/dtu-cyp-project/finetune.py", line 132, in train_torch
+    model.load_state_dict(saved['model'])
+  File "/zhome/de/5/233613/dtu-cyp-project/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 2581, in load_state_dict
+    raise RuntimeError(
+RuntimeError: Error(s) in loading state_dict for FeatureModel:
+	size mismatch for readout.mlp.0.weight: copying a param with shape torch.Size([1024, 1224]) from checkpoint, the shape in current model is torch.Size([256, 1224]).
+	size mismatch for readout.mlp.0.bias: copying a param with shape torch.Size([1024]) from checkpoint, the shape in current model is torch.Size([256]).
+	size mismatch for readout.mlp.3.weight: copying a param with shape torch.Size([1024, 1024]) from checkpoint, the shape in current model is torch.Size([256, 256]).
+	size mismatch for readout.mlp.3.bias: copying a param with shape torch.Size([1024]) from checkpoint, the shape in current model is torch.Size([256]).
+	size mismatch for readout.mlp.6.weight: copying a param with shape torch.Size([4, 1024]) from checkpoint, the shape in current model is torch.Size([4, 256]).
+
+Set the environment variable HYDRA_FULL_ERROR=1 for a complete stack trace.

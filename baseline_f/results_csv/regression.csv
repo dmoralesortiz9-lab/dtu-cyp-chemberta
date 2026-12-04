@@ -1,0 +1,16 @@
+hyperparameter,value,validation_macro_ST_RAE,test_macro_ST_RAE
+dropout,0.0,0.7474,0.7673
+dropout,0.1,0.7401,0.7571
+dropout,0.3,0.7303,0.7396
+weight_decay,0.001,0.7426,0.7671
+weight_decay,0.01,0.7401,0.7571
+weight_decay,0.1,0.7397,0.7551
+learning_rate,0.0001,0.7472,0.7682
+learning_rate,0.001,0.7401,0.7571
+learning_rate,0.01,0.7786,0.7898
+num_layers,2,0.7485,0.7752
+num_layers,3,0.7318,0.7449
+num_layers,4,0.7582,0.7879
+batch_size,32,0.7636,0.8076
+batch_size,64,0.7401,0.7571
+batch_size,128,0.7461,0.7556

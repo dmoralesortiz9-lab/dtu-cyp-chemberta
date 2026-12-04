@@ -1,0 +1,23 @@
+Error executing job with overrides: ['model=rdkit_mlp', 'task=classification', 'seed=42', 'device=cuda']
+Traceback (most recent call last):
+  File "/zhome/de/5/233613/dtu-cyp-project/finetune.py", line 190, in main
+    predict_frame = train_torch(cfg, train, val, targets, task, data, out)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/zhome/de/5/233613/dtu-cyp-project/finetune.py", line 86, in train_torch
+    model = MODELS[cfg.model.type](cfg.model, cfg.readout, len(targets), data, cfg.device)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/zhome/de/5/233613/dtu-cyp-project/models/baselines.py", line 87, in __init__
+    in_dim = sum(len(FEATURIZERS[n]('C', **self.kwargs[n])) for n in cfg.featurizers)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/zhome/de/5/233613/dtu-cyp-project/models/baselines.py", line 87, in <genexpr>
+    in_dim = sum(len(FEATURIZERS[n]('C', **self.kwargs[n])) for n in cfg.featurizers)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/zhome/de/5/233613/dtu-cyp-project/models/baselines.py", line 37, in rdkit
+    from descriptastorus.descriptors import rdNormalizedDescriptors
+  File "/zhome/de/5/233613/dtu-cyp-project/.venv/lib/python3.12/site-packages/descriptastorus/__init__.py", line 31, in <module>
+    from . import raw
+  File "/zhome/de/5/233613/dtu-cyp-project/.venv/lib/python3.12/site-packages/descriptastorus/raw.py", line 45, in <module>
+    import six
+ModuleNotFoundError: No module named 'six'
+
+Set the environment variable HYDRA_FULL_ERROR=1 for a complete stack trace.

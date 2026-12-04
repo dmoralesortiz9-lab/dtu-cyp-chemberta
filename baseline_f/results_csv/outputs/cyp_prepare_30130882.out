@@ -1,0 +1,63 @@
+
+------------------------------------------------------------
+Sender: LSF System <lsfadmin@hpc.dtu.dk>
+Subject: Job 30130882: <cyp_prepare> in cluster <dcc> Exited
+
+Job <cyp_prepare> was submitted from host <hpclogin1> by user <s263437> in cluster <dcc> at Fri Nov 20 11:49:42 2026
+Job was executed on host(s) <8*n-62-29-28>, in queue <hpc>, as user <s263437> in cluster <dcc> at Fri Nov 20 11:49:43 2026
+</zhome/de/5/233613> was used as the home directory.
+</zhome/de/5/233613/dtu-cyp-project> was used as the working directory.
+Started at Fri Nov 20 11:49:43 2026
+Terminated at Fri Nov 20 11:49:44 2026
+Results reported at Fri Nov 20 11:49:44 2026
+
+Your job looked like:
+
+------------------------------------------------------------
+# LSBATCH: User input
+#!/bin/bash
+#BSUB -q hpc
+#BSUB -J cyp_prepare
+#BSUB -n 8
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=2GB]"
+#BSUB -W 04:00
+#BSUB -o outputs/cyp_prepare_%J.out
+#BSUB -e outputs/cyp_prepare_%J.err
+set -euo pipefail
+
+# Submit from the starter directory. Set up this venv BEFORE submitting.
+cd "${LS_SUBCWD:?Submit using bsub from the starter directory}"
+source "${CYP_VENV:-$PWD/.venv}/bin/activate"
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+
+# Download labelled training tables, generate conformers, and split train/val/test.
+# Rerunning reuses existing conformer files.
+python -u prepare_data.py --out data --workers 8 --seed 42
+
+------------------------------------------------------------
+
+Exited with exit code 1.
+
+Resource usage summary:
+
+    CPU time :                                   0.46 sec.
+    Max Memory :                                 -
+    Average Memory :                             -
+    Total Requested Memory :                     16384.00 MB
+    Delta Memory :                               -
+    Max Swap :                                   -
+    Max Processes :                              -
+    Max Threads :                                -
+    Run time :                                   1 sec.
+    Turnaround time :                            2 sec.
+
+The output (if any) is above this job summary.
+
+
+
+PS:
+
+Read file <outputs/cyp_prepare_30130882.err> for stderr output of this job.
+
